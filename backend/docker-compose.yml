@@ -1,0 +1,18 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: legalcase_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: legalcase
+      POSTGRES_PASSWORD: legalcase
+      POSTGRES_DB: legalcase_ai
+    ports:
+      - "5432:5432"
+    volumes:
+      - legalcase_pg_data:/var/lib/postgresql/data
+
+volumes:
+  legalcase_pg_data:
