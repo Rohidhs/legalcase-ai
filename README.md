@@ -8,6 +8,7 @@ LegalCase AI turns a messy, informal description of a problem — an unpaid sala
 
 🔗 **Live demo:** [legalcase-ai.vercel.app](https://legalcase-ai.vercel.app)
 🔗 **API docs:** [legalcase-ai.onrender.com/docs](https://legalcase-ai.onrender.com/docs)
+Also available as an AI agent skill on Agensi: https://www.agensi.io/skills/legalcase-ai
 
 ---
 
