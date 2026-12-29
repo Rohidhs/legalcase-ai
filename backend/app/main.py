@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from openai import APIError as OpenAIAPIError
+from openai import APIError as OpenAIAPIError, APIStatusError as OpenAIAPIStatusError
 
 from app.api.routes import admin, auth, cases, categories, drafts, evidence, intake, tasks, timeline
 from app.core.config import settings
@@ -31,14 +31,19 @@ app.add_middleware(
 @app.exception_handler(OpenAIAPIError)
 async def openai_error_handler(request: Request, exc: OpenAIAPIError):
     # Covers connection failures, timeouts, auth errors (bad/missing GROQ_API_KEY),
-    # and any Groq API error not already handled inside the agent layer. Without
-    # this, these surface as a bare-text 500 instead of a JSON body the frontend
-    # can actually show to the user.
+    # deprecated/missing models (404), rate limits (429), and any Groq API error
+    # not already handled inside the agent layer. Without this, these surface as
+    # a bare-text 500 instead of a JSON body the frontend can show to the user.
     logger.error("Unhandled OpenAI/Groq API error on %s: %s", request.url.path, exc)
-    return JSONResponse(
-        status_code=502,
-        content={"detail": "The AI provider is temporarily unavailable. Try again shortly."},
-    )
+    detail = "The AI provider is temporarily unavailable. Try again shortly."
+    if isinstance(exc, OpenAIAPIStatusError):
+        if exc.status_code == 401:
+            detail = "The AI provider rejected the API key. Check GROQ_API_KEY configuration."
+        elif exc.status_code == 404:
+            detail = "The configured AI model is unavailable or deprecated. Check GROQ_MODEL configuration."
+        elif exc.status_code == 429:
+            detail = "The AI provider is rate-limiting requests right now. Try again in a moment."
+    return JSONResponse(status_code=502, content={"detail": detail})
 
 
 @app.exception_handler(RuntimeError)
